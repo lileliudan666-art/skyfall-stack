@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#147d64">
+<meta name="description" content="Skyfall Stack — a 60-second, one-button stacking game for event booths. Tap, click, or press Space to drop the block.">
+<title>Skyfall Stack — 60-Second Stacking Game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f4f6f8; color: #1c2733; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); transition: background 1.2s ease; }
+  .card { background: #fff; border-radius: 20px; box-shadow: 0 12px 40px rgba(20,40,60,.12); padding: 24px; width: min(520px, 100%); text-align: center; }
+  body.booth { padding: 8px; }
+  body.booth .card { width: min(96vh, 96vw); padding: 16px 20px; }
+  body.booth h1 { font-size: 34px; }
+  body.booth .sub, body.booth .hint { display: none; }
+  body.booth canvas { max-height: 62vh; object-fit: contain; }
+  h1 { font-size: 28px; letter-spacing: .5px; }
+  .sub { color: #5b6b7a; margin: 6px 0 16px; font-size: 15px; }
+  .hud { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+  .hud div { flex: 1; background: #f0f3f6; border-radius: 12px; padding: 8px 4px; }
+  .hud b { display: block; font-size: 20px; }
+  .hud span { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #7a8a99; }
+  canvas { touch-action: none; user-select: none; -webkit-user-select: none; width: 100%; height: auto; border-radius: 14px; background: linear-gradient(#dcebf7, #f7fbff); display: block; }
+  #msg { min-height: 28px; font-weight: 700; font-size: 18px; margin: 10px 0 4px; color: #0e7c66; }
+  button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; font: inherit; font-weight: 700; font-size: 18px; border: 0; border-radius: 999px; padding: 14px 28px; background: #147d64; color: #fff; cursor: pointer; width: 100%; transition: transform .08s ease, background .2s; }
+  button:active { transform: scale(.98); background: #0e6652; }
+  .hint { color: #7a8a99; font-size: 13px; margin-top: 10px; }
+  #lives { letter-spacing: 6px; font-size: 15px; color: #c0392b; min-height: 20px; }
+  #boothBtn { background: none; color: #7a8a99; font-size: 13px; font-weight: 600; padding: 8px; width: auto; }
+  #boothBtn:active { background: none; }
+  #msg.warn { color: #c0392b; }
+  #msg.combo-hot { color: #b7791f; }
+  .hud div.pulse { animation: pulse .35s ease; }
+  @keyframes pulse { 40% { transform: scale(1.12); background: #fdf0d5; } }
+  canvas.shake { animation: shake .3s ease; }
+  @keyframes shake { 20%{transform:translateX(-6px)} 45%{transform:translateX(5px)} 70%{transform:translateX(-3px)} 90%{transform:translateX(2px)} }
+  #results { display:none; background:#f0f7f4; border:2px solid #147d64; border-radius:16px; padding:16px; margin:10px 0; }
+  #results.show { display:block; }
+  #results .big { font-size:44px; font-weight:800; line-height:1; }
+  #results .rank { font-weight:700; color:#147d64; margin:4px 0 10px; }
+  #results .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; font-variant-numeric:tabular-nums; }
+  #results .grid b{display:block;font-size:19px} #results .grid span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#5b6b7a}
+  #newBest { display:none; font-weight:800; color:#b7791f; margin-bottom:6px; }
+  body.booth #msg { font-size:26px; min-height:36px; }
+  body.booth .hud b { font-size:30px; }
+  body.booth button#action { font-size:24px; padding:18px; }
+  body.booth #results .big { font-size:64px; }
+  body.booth #lives { font-size:22px; }
+  @media (max-width: 480px) {
+    body { padding: 8px; align-items: flex-start; }
+    .card { padding: 16px 14px; border-radius: 16px; }
+    h1 { font-size: 24px; } .sub { font-size: 14px; margin-bottom: 12px; }
+    .hud b { font-size: 17px; } .hud span { font-size: 9px; }
+    #msg { font-size: 16px; } button#action { padding: 16px; font-size: 19px; min-height: 56px; }
+    #results .grid { grid-template-columns: repeat(2, 1fr); }
+    #results .big { font-size: 38px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    body { align-items: flex-start; } .sub, .hint { display: none; }
+    canvas { max-height: 52vh; object-fit: contain; }
+  }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>Skyfall Stack</h1>
+  <p class="sub">One button. 60 seconds. Stack as high as you can.</p>
+  <div class="hud">
+    <div><b id="score">0</b><span>Score</span></div>
+    <div><b id="time">60</b><span>Seconds</span></div>
+    <div><b id="combo">×0</b><span>Perfect combo</span></div>
+    <div><b id="best">0</b><span>Best</span></div>
+  </div>
+  <canvas id="game" width="440" height="440" aria-label="Skyfall Stack game canvas"></canvas>
+  <p id="msg">Press Start, then tap / click / Space to drop the block.</p>
+  <p id="lives" aria-label="Misses remaining"></p>
+  <section id="results" aria-live="polite">
+    <div id="newBest">★ New best score! ★</div>
+    <div class="big" id="finalScore">0</div>
+    <div class="rank" id="rank"></div>
+    <div class="grid">
+      <div><b id="rLayers">0</b><span>Layers</span></div>
+      <div><b id="rPerfects">0</b><span>Perfects</span></div>
+      <div><b id="rCombo">×0</b><span>Max combo</span></div>
+      <div><b id="rAcc">0%</b><span>Accuracy</span></div>
+    </div>
+  </section>
+  <button id="action">Start game</button>
+  <p class="hint">Line up the moving block with the tower. Perfect drops widen the block and build your combo. Speed ramps every layer, levels every 8. Three misses end the run.</p>
+  <button id="boothBtn" type="button">Booth fullscreen (F)</button>
+</main>
+<script>
+"use strict";
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+const BLOCK_H = 26, BASE_W = 220, PERFECT_PX = 4;
+const COLORS = ["#147d64","#1b9aaa","#2a7fbf","#6c5ce7","#c65d8f","#e07a3f","#d9a441"];
+const LEVEL_BG = ["#f4f6f8","#eef4fb","#f1eefb","#fbf0f4","#fdf3ea","#f7f3e2"];
+let state = "idle"; // idle | playing | over
+let tower, moving, score, combo, maxCombo, perfects, misses, drops, timeLeft, lastTs, flash, level, falling, popups, redFlash;
+const $ = id => document.getElementById(id);
+let best = Number(localStorage.getItem("skyfall-best") || 0);
+$("best").textContent = best;
+
+function reset() {
+  tower = [{ x: (W - BASE_W) / 2, w: BASE_W }];
+  score = 0; combo = 0; maxCombo = 0; perfects = 0; misses = 0; drops = 0; timeLeft = 60; flash = 0; redFlash = 0; level = 1; falling = []; popups = [];
+  document.body.style.background = LEVEL_BG[0];
+  spawn();
+  updateHud();
+}
+function spawn() {
+  const top = tower[tower.length - 1];
+  const layers = tower.length - 1;
+  const speed = Math.min(340, 145 + layers * 5 + Math.floor(layers / 8) * 18); // smooth ramp, level step every 8 layers
+  moving = { x: 0, w: top.w, dir: 1, speed };
+}
+function setMsg(text, cls) { const m = $("msg"); m.textContent = text; m.className = cls || ""; }
+function updateHud() {
+  $("score").textContent = score;
+  $("time").textContent = Math.ceil(Math.max(0, timeLeft));
+  $("combo").textContent = "×" + combo;
+  $("best").textContent = best;
+  $("lives").textContent = "●".repeat(Math.max(0, 3 - misses)) + "○".repeat(Math.min(3, misses));
+}
+function drop() {
+  if (state !== "playing") return;
+  drops++;
+  const top = tower[tower.length - 1];
+  const left = Math.max(moving.x, top.x);
+  const right = Math.min(moving.x + moving.w, top.x + top.w);
+  const overlap = right - left;
+  const offset = Math.abs(moving.x - top.x);
+  const visible = Math.floor((H - 60) / BLOCK_H);
+  const startIdx = Math.max(0, tower.length - visible);
+  const dropY = (H - 30) - (tower.length - startIdx + 1) * BLOCK_H;
+  const cutColor = COLORS[tower.length % COLORS.length];
+  if (overlap <= 0) {
+    falling.push({ x: moving.x, w: moving.w, y: dropY, vy: 60, color: cutColor });
+    misses++; combo = 0; redFlash = 1;
+    canvas.classList.remove("shake"); void canvas.offsetWidth; canvas.classList.add("shake");
+    const leftCount = 3 - misses;
+    setMsg(misses >= 3 ? "Third miss — run over!" : leftCount === 1 ? "Miss! Last chance — one miss left!" : "Miss! " + leftCount + " misses left.", "warn");
+    popups.push({ x: W / 2, y: 90, text: "MISS", life: 1, color: "#c0392b" });
+    beep(160, 0.15); setTimeout(() => beep(110, 0.18), 90);
+    if (misses >= 3) { updateHud(); return endGame("misses"); }
+    spawn(); updateHud(); return;
+  }
+  if (offset <= PERFECT_PX) {
+    combo++; maxCombo = Math.max(maxCombo, combo); perfects++; flash = 1;
+    const w = Math.min(BASE_W, top.w + 14);
+    tower.push({ x: Math.max(0, Math.min(W - w, top.x - (w - top.w) / 2)), w });
+    const gained = 30 + (combo - 1) * 5;
+    score += gained;
+    const milestone = combo === 3 ? " — on fire!" : combo === 5 ? " — unstoppable!" : combo >= 8 ? " — legendary!" : "";
+    setMsg("Perfect! Combo ×" + combo + milestone, combo >= 3 ? "combo-hot" : "");
+    popups.push({ x: W / 2, y: 80, text: "+" + gained + (combo > 1 ? "  ×" + combo : ""), life: 1, color: "#b7791f" });
+    const cell = $("combo").parentElement; cell.classList.remove("pulse"); void cell.offsetWidth; cell.classList.add("pulse");
+    beep(880 + Math.min(combo, 10) * 60, 0.12);
+  } else {
+    combo = 0;
+    if (moving.x < left) falling.push({ x: moving.x, w: left - moving.x, y: dropY, vy: 40, color: cutColor });
+    if (moving.x + moving.w > right) falling.push({ x: right, w: moving.x + moving.w - right, y: dropY, vy: 40, color: cutColor });
+    tower.push({ x: left, w: overlap });
+    const gained = Math.round(10 * (overlap / BASE_W)) + 5;
+    score += gained;
+    if (offset <= 14) { setMsg("So close to Perfect!"); popups.push({ x: W / 2, y: 80, text: "SO CLOSE", life: 0.8, color: "#2a7fbf" }); }
+    else if (overlap < top.w * 0.35) setMsg("Narrow landing — Perfects widen the block.", "warn");
+    else setMsg("");
+    beep(440, 0.08);
+  }
+  const newLevel = 1 + Math.floor((tower.length - 1) / 8);
+  if (newLevel > level) { level = newLevel; setMsg("Level " + level + " — faster!"); beep(660, 0.1); }
+  document.body.style.background = LEVEL_BG[Math.min(level - 1, LEVEL_BG.length - 1)];
+  spawn(); updateHud();
+}
+function endGame(reason) {
+  state = "over";
+  const layers = tower.length - 1;
+  const isNewBest = score > best;
+  if (isNewBest) { best = score; localStorage.setItem("skyfall-best", best); }
+  const acc = drops ? Math.round(100 * (drops - misses) / drops) : 0;
+  $("finalScore").textContent = score;
+  $("rank").textContent = score >= 900 ? "Skyline legend" : score >= 600 ? "Tower master" : score >= 400 ? "Steady stacker" : score >= 200 ? "Getting the hang of it" : "Warm-up run — one more try?";
+  $("rLayers").textContent = layers;
+  $("rPerfects").textContent = perfects;
+  $("rCombo").textContent = "×" + maxCombo;
+  $("rAcc").textContent = acc + "%";
+  $("newBest").style.display = isNewBest ? "block" : "none";
+  $("results").classList.add("show");
+  setMsg((reason === "misses" ? "Out of misses. " : "Time! ") + "Best: " + best + " — tap Play again to beat it.");
+  $("action").textContent = "Play again";
+  beep(523, 0.12); setTimeout(() => beep(659, 0.12), 120); setTimeout(() => beep(784, 0.2), 240);
+  updateHud(); draw();
+}
+let audioCtx = null;
+function beep(freq, dur) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; o.type = "sine";
+    g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* audio optional */ }
+}
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  const visible = Math.floor((H - 60) / BLOCK_H);
+  const startIdx = Math.max(0, tower.length - visible);
+  const baseY = H - 30;
+  for (let i = startIdx; i < tower.length; i++) {
+    const b = tower[i];
+    const y = baseY - (i - startIdx + 1) * BLOCK_H;
+    ctx.fillStyle = COLORS[i % COLORS.length];
+    ctx.beginPath(); ctx.roundRect(b.x, y, b.w, BLOCK_H - 3, 5); ctx.fill();
+  }
+  if (state === "playing" && moving) {
+    const y = baseY - (tower.length - startIdx + 1) * BLOCK_H;
+    ctx.fillStyle = COLORS[tower.length % COLORS.length];
+    ctx.globalAlpha = 0.92;
+    ctx.beginPath(); ctx.roundRect(moving.x, y, moving.w, BLOCK_H - 3, 5); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  for (const p of falling || []) {
+    ctx.fillStyle = p.color; ctx.globalAlpha = 0.75;
+    ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, BLOCK_H - 3, 5); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  for (const p of popups || []) {
+    ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
+    ctx.font = "800 30px system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(p.text, p.x, p.y - (1 - p.life) * 36); ctx.globalAlpha = 1;
+  }
+  if (redFlash > 0) { ctx.fillStyle = "rgba(192,57,43," + (redFlash * 0.22) + ")"; ctx.fillRect(0, 0, W, H); }
+  if (flash > 0) { ctx.fillStyle = "rgba(255,220,120," + (flash * 0.35) + ")"; ctx.fillRect(0, 0, W, H); }
+}
+function tick(ts) {
+  if (state !== "playing") return;
+  const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
+  lastTs = ts;
+  timeLeft -= dt;
+  if (timeLeft <= 0) { timeLeft = 0; updateHud(); return endGame(); }
+  moving.x += moving.dir * moving.speed * dt;
+  if (moving.x + moving.w >= W) { moving.x = W - moving.w; moving.dir = -1; }
+  if (moving.x <= 0) { moving.x = 0; moving.dir = 1; }
+  flash = Math.max(0, flash - dt * 3); redFlash = Math.max(0, redFlash - dt * 2.5);
+  for (const p of popups) p.life -= dt * 1.1; popups = popups.filter(p => p.life > 0);
+  for (const p of falling) { p.vy += 900 * dt; p.y += p.vy * dt; }
+  falling = falling.filter(p => p.y < H + BLOCK_H);
+  updateHud(); draw();
+  requestAnimationFrame(tick);
+}
+function start() {
+  reset(); state = "playing"; lastTs = performance.now();
+  $("results").classList.remove("show");
+  $("action").textContent = "Drop!";
+  setMsg("");
+  requestAnimationFrame(tick);
+}
+let lastPointerAction = 0;
+function primaryAction() { state === "playing" ? drop() : start(); }
+$("action").addEventListener("pointerdown", e => { e.preventDefault(); lastPointerAction = Date.now(); primaryAction(); });
+$("action").addEventListener("click", () => { if (Date.now() - lastPointerAction > 350) primaryAction(); });
+canvas.addEventListener("pointerdown", e => { e.preventDefault(); if (state === "playing") drop(); });
+function toggleBooth() {
+  document.body.classList.toggle("booth");
+  if (document.body.classList.contains("booth")) {
+    if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  } else if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+$("boothBtn").addEventListener("click", toggleBooth);
+const boothParam = new URLSearchParams(location.search).get("booth");
+if (boothParam !== null && boothParam !== "0" && boothParam !== "false") document.body.classList.add("booth");
+document.addEventListener("visibilitychange", () => { lastTs = performance.now(); });
+window.addEventListener("keydown", e => {
+  if ((e.code === "Space" || e.code === "Enter") && !e.repeat) { e.preventDefault(); primaryAction(); }
+  if (e.code === "KeyF") toggleBooth();
+});
+reset(); draw();
+</script>
+</body>
+</html>
