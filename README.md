@@ -3,9 +3,12 @@
 A 60-second, one-button stacking game built for the Cloud9 x JetBrains
 "Sky's The Limit" Hackathon 2026, Category 3 (Event Mini Game).
 
-**Play it:** open `index.html` in any modern browser — no build step, no
-dependencies, no account. (A hosted demo link will be added here before
-submission.)
+**Play it:** https://lileliudan666-art.github.io/skyfall-stack/ (booth
+mode: https://lileliudan666-art.github.io/skyfall-stack/?booth=1) — no
+build step, no dependencies, no account. You can also open `index.html`
+locally in any modern browser.
+
+**Repository:** https://github.com/lileliudan666-art/skyfall-stack
 
 ## How to play
 
@@ -54,8 +57,8 @@ honest, step-by-step account (including what was generated vs. hand-tuned
 and what still needs screenshot evidence) is in `AI_SHOWCASE.md`.
 
 > TODO before submission (not yet done, listed so nothing is overstated):
-> add the hosted demo link above, and capture the WebStorm screenshots
-> listed in `AI_SHOWCASE.md`.
+> capture the WebStorm screenshots listed in `AI_SHOWCASE.md` and record
+> the demo video.
 
 ## Screenshots
 
@@ -72,8 +75,7 @@ judges require browser chrome):
 
 Demo video script (2:35 storyboard, narration, shot list):
 [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md).
-TODO: hosted demo link, public repo link, and YouTube video link are
-not yet created — placeholders only, nothing above links to them.
+TODO: YouTube video link — not yet recorded/uploaded.
 
 ## Tech
 
@@ -87,6 +89,9 @@ not yet created — placeholders only, nothing above links to them.
 - Background-tab safe: the clock does not jump when you return.
 
 ## Deploy the hosted demo (GitHub Pages)
+
+Live: https://lileliudan666-art.github.io/skyfall-stack/ (booth mode:
+https://lileliudan666-art.github.io/skyfall-stack/?booth=1).
 
 This folder is a static site — no build step. To publish it:
 

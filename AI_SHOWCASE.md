@@ -35,8 +35,10 @@ and no metrics are invented.
   also not in-browser screenshots; re-capture in a real browser during
   the video session below if browser chrome is required.
 - Video script: `docs/VIDEO_SCRIPT.md` (2:35 storyboard + narration).
-  TODO: hosted demo link, public repo link, YouTube link — none exist
-  yet; do not fill them in until 阿乐 creates/uploads them.
+  Live demo: https://lileliudan666-art.github.io/skyfall-stack/ ; public
+  repo: https://github.com/lileliudan666-art/skyfall-stack .
+  TODO: YouTube link — not yet recorded/uploaded; do not fill it in until
+  阿乐 records and uploads it.
 
 ### TODO — evidence capture checklist (not yet taken)
 
